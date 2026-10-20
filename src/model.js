@@ -1454,15 +1454,20 @@ function scarceCrest() {
  * its track, for the crests that costs (`finishedReading`; `stretch` is the finished reading worth
  * raising). The roll is always finished, since that is what the report priced, and carries whatever
  * crests it still needs (`rollFinish`). The verdict then never converts crests into score, because
- * no rate between them exists that doesn't depend on what else you'd spend them on:
+ * no rate between them exists that doesn't depend on what else you'd spend them on. It asks instead
+ * whether one side wins at every rate there is (`dominant`): if so that is the answer, "keep" or
+ * "roll", and the crests don't enter into it. Otherwise it's "crests": the token or the item really
+ * does turn on what those crests are worth to you, and the banner says so with both numbers rather
+ * than pretending to a rate.
  *
- *   free   the best of the three at the smallest crest outlay — what you'd pick if crests were off.
- *   best   the best of the three on value alone.
+ * The banner quotes two of the three readings:
  *
- * Where those are the same thing, that is the answer and the crests don't enter into it — "roll" or
- * "keep". Where both are items, it's "keep" either way and which item turns on the crests. Otherwise
- * it's "crests": the token or the item really does turn on what those crests are worth to you, and
- * the banner says so with both numbers rather than pretending to a rate.
+ *   free   the best at the smallest crest outlay — what you'd pick if crests were off.
+ *   best   the best on value alone.
+ *
+ * Where the verdict is settled, `free` is on the side that won: the other can at best tie it with
+ * crests left out, as an option worth nothing to you ties a roll you leave unfinished. Where both are
+ * items, which of them to take is the further question the crests decide.
  *
  * @param {import("./types.js").Board} b
  * @param {Date} [now]  Defaults to now; a parameter because which roll the token buys is a question
@@ -1576,17 +1581,17 @@ export function vaultChoice(b, now) {
       null,
     );
   const least = Math.min(...cands.map((c) => c.crests));
-  const free = pick(cands.filter((c) => c.crests === least));
+  let free = pick(cands.filter((c) => c.crests === least));
   const best = pick(cands);
+  const winner = dominant(cands);
   const verdict = !best
     ? "keep"
-    : best === free
-      ? best.kind === "roll"
-        ? "roll"
-        : "keep"
-      : best.kind === "item" && free.kind === "item"
+    : winner === "roll"
+      ? "roll"
+      : winner === "item"
         ? "keep"
         : "crests";
+  if (winner && free && free.kind !== winner) free = best;
   // The item the banner is weighing — the one to charge for the pool it leaves behind.
   const side = [best, free].find((c) => c?.kind === "item");
   const item = side ? side.o : keep;
@@ -1605,6 +1610,53 @@ export function vaultChoice(b, now) {
     verdict,
     drag: dragOf(rows, item),
   };
+}
+
+/**
+ * Which side of the vault trade wins at every price a crest could have to you, or null where the
+ * answer changes with the price.
+ *
+ * At a given price per crest, a side is worth the best of its readings once the crests each needs are
+ * paid for at that price, and never less than nothing, because nothing obliges you to finish what a
+ * roll hands you, or to wear what the vault does. That floor is what checking only the two ends,
+ * crests free and crests priceless, used to miss. At the priceless end it read a roll whose payout
+ * still has to climb as no roll at all, so an option worth nothing to you won that end, and a trade
+ * between a 1,048 HPS roll and a sword the report scored at 0 was said to turn on 80 Myth crests.
+ * Left unfinished, the roll is worth at least that 0; finished, it's worth more.
+ *
+ * The two ends also miss a side that is ahead or level at both and behind in between, which happens
+ * where the other side has a reading that needs fewer crests: a ring that finishes for 40 against a
+ * roll that can need 80. The gap between the sides can only change sign where two readings cross, so
+ * one price inside each stretch between crossings, and one past the last, cover every price there is.
+ *
+ * @param {{kind: string, value: number, crests: number}[]} cands
+ * @returns {"item"|"roll"|null}  "item" where the two are level at every price: a guarantee beats an
+ *   expectation of the same size.
+ */
+function dominant(cands) {
+  const lines = [...cands, { value: 0, crests: 0 }];
+  const cross = [0];
+  for (const a of lines)
+    for (const c of lines)
+      if (a.crests > c.crests && a.value > c.value)
+        cross.push((a.value - c.value) / (a.crests - c.crests));
+  cross.sort((x, y) => x - y);
+  const worth = (kind, price) =>
+    Math.max(
+      0,
+      ...cands
+        .filter((c) => c.kind === kind)
+        .map((c) => c.value - price * c.crests),
+    );
+  const gaps = cross.map((p, i) => {
+    const at = i + 1 < cross.length ? (p + cross[i + 1]) / 2 : p + 1;
+    return worth("item", at) - worth("roll", at);
+  });
+  // Two crossings a rounding error apart put a sample on the crossing itself, where the sides are level.
+  const eps = 1e-9 * Math.max(1, ...cands.map((c) => c.value));
+  if (gaps.every((g) => g >= -eps)) return "item";
+  if (gaps.every((g) => g <= eps)) return "roll";
+  return null;
 }
 
 /**

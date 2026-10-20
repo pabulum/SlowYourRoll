@@ -985,6 +985,52 @@ test("a trade that turns on crests says so, with both numbers", (t) => {
   assert.match(fin, /what 80 Myth crests are worth to you/);
 });
 
+// The week that prompted it: three options the report scores at nothing, against a Heroic roll that
+// still needs crests to finish. The banner said it turned on 80 Myth crests, against "0 HPS guaranteed"
+// from a one-hander, the first of the three zeroes, for someone wielding a better two-hander.
+test("a vault worth nothing to you takes the token and names no option", (t) => {
+  inWeek(t, ONE_ROLL);
+  const b = makeQEHeroicBoard();
+  const zero = (item, ...levels) =>
+    levels.map((level, i) => ({
+      item,
+      dropType: ["drop", "bonus"][i],
+      dropDifficulty: 2,
+      level,
+      score: 0,
+      rawDiff: 0,
+      percDiff: 0,
+    }));
+  b.results.push(
+    ...zero(268211, 344, 344),
+    ...zero(268197, 334, 334),
+    ...zero(270167, 318, 334),
+  );
+  const doc = renderWith([b], {
+    simc: {
+      "heals~area52~": {
+        owned: {},
+        at: new Date().toISOString(),
+        vault: [
+          { id: 268211, ilvl: 344, name: "Baleful Hexblade" },
+          { id: 268197, ilvl: 334, name: "Spine", bonus: [12854] },
+          { id: 270167, ilvl: 318, name: "Seastone", bonus: [12849] },
+        ],
+      },
+    },
+  });
+  const trade = doc.querySelector("#vaultPanel .trade");
+  assert.match(trade.getAttribute("class"), /\broll\b/);
+  assert.equal(words(trade.querySelector(".tlead")), "Take the token");
+  const txt = words(trade);
+  assert.match(txt, /finishing what it hands over/, "the roll needs crests");
+  assert.match(
+    txt,
+    /against nothing: all 3 options in your vault are worth 0 HPS to you as they come\./,
+  );
+  assert.doesNotMatch(txt, /Hexblade|Gap|turns on/);
+});
+
 // A ring slot under the free line prices the same 80, but only by assuming the Hero step is bought
 // with Hero crests first — the line has to say that, not present the figure as read off the mark.
 test("a finished figure that leans on the free-line assumption says so", (t) => {

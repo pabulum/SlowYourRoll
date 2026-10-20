@@ -1214,16 +1214,30 @@ function tradeHTML(b, vc) {
   // "Priced" is stricter than "scored": an option the report evaluated only above the level the
   // vault is offering has a number, and it is not a number about the item on the table.
   const priced = keep.scored && keep.at !== "outside";
-  const keepTxt = priced
-    ? html`<b>${dv(b, keep.score)}</b> ${unit} guaranteed from
+  // Every option placed, each worth nothing as it comes, none worth raising finished: there is no item
+  // to weigh the roll against, so none is named. Naming one handed the sentence to whichever of a tie
+  // at 0 the vault happened to list first, which read as the app suggesting it.
+  const none =
+    priced &&
+    keep.score <= 0 &&
+    !vc.stretch &&
+    vc.options.every((o) => o.scored && o.at !== "outside");
+  const n = vc.options.length;
+  const keepTxt = none
+    ? html`nothing:
+        ${n === 1 ? "the one option" : `all ${n} options`} in your vault
+        ${n === 1 ? "is" : "are"} worth <b>0</b> ${unit} to you as
+        ${n === 1 ? "it comes" : "they come"}`
+    : priced
+      ? html`<b>${dv(b, keep.score)}</b> ${unit} guaranteed from
         ${keep.name}${
           keep.held && keep.held >= keep.ilvl
             ? html` — you hold one at ${heldText(keep)}`
             : ""
         }`
-    : keep.scored
-      ? html`${keep.name}, which your report only scored from ilvl ${keep.from} up`
-      : html`${keep.name}, which your report never scored`;
+      : keep.scored
+        ? html`${keep.name}, which your report only scored from ilvl ${keep.from} up`
+        : html`${keep.name}, which your report never scored`;
   const turn = turnsOn(vc);
   const lead =
     vc.verdict === "crests"
@@ -1241,7 +1255,7 @@ function tradeHTML(b, vc) {
       <b>${dv(b, vc.perRoll)}</b> ${unit} per roll on
       ${roll.g.name}${fin && html`, once you spend ${finText(fin)} finishing what it hands over`},
       against ${keepTxt}.
-      ${priced && html` Gap: <b>${dv(b, Math.abs(vc.perRoll - keep.score))}</b> ${unit}.`}
+      ${priced && !none && html` Gap: <b>${dv(b, Math.abs(vc.perRoll - keep.score))}</b> ${unit}.`}
       ${
         keep.at === "between" &&
         html` That's ilvl ${keep.ilvl}, read between the report’s ${keep.from}

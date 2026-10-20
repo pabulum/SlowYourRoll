@@ -1686,3 +1686,45 @@ test("a roll that arrives short of its track's top carries the crests to finish 
     "a Mythic payout arrives finished",
   );
 });
+
+/** `ringBoard` on Heroic, where the roll pays Myth 1/6 and still has its climb to buy. */
+function heroicRingBoard(rollScore) {
+  const b = ringBoard(rollScore);
+  b.results = b.results.map((r) => ({ ...r, dropDifficulty: 2 }));
+  return b;
+}
+
+// The week that prompted it: a vault the report scores at nothing as it comes and finished, against a
+// roll that still needs crests to finish. Nothing obliges you to finish what a roll hands you, so left
+// unfinished it is worth at least the vault's nothing, and finished it's worth more. Checking only the
+// two ends read it as no roll at all once crests were left out, and said the trade turned on 80 crests.
+test("a vault worth nothing to you says take the token, whatever crests are worth", () => {
+  withRingVault();
+  const b = heroicRingBoard(1200);
+  b.results = b.results.map((r) =>
+    r.item === RING ? { ...r, rawDiff: 0, percDiff: 0 } : r,
+  );
+  const vc = vaultChoice(b, ONE_ROLL);
+  assert.equal(vc.rollFinish?.max, 80, "the roll has crests left to pay");
+  assert.equal(vc.keep.score, 0);
+  assert.equal(vc.stretch, null, "and the ring is worth nothing finished");
+  assert.equal(vc.verdict, "roll");
+  assert.equal(vc.free, vc.best, "the crests settle nothing");
+});
+
+// The two ends aren't the whole question either. The roll wins with crests free and ties with them
+// priceless, but the ring finishes for 40 where the roll can need 80, so at some prices in between the
+// ring is the better buy, and only the crests can say which.
+test("a roll ahead at both ends can still lose between them", () => {
+  withRingVault({ watermarks: marksWith(334, { 9: 328 }) });
+  const per = vaultChoice(heroicRingBoard(1), ONE_ROLL).perRoll;
+  const vc = vaultChoice(heroicRingBoard(3000 / per), ONE_ROLL);
+  assert.ok(
+    vc.perRoll > 2129 && vc.perRoll < 2 * 2129,
+    `per roll ${vc.perRoll}`,
+  );
+  assert.equal(vc.stretch.top.crests, 40);
+  assert.equal(vc.rollFinish.max, 80);
+  assert.equal(vc.best.kind, "roll");
+  assert.equal(vc.verdict, "crests");
+});

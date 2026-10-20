@@ -321,10 +321,15 @@ The trade banner then weighs the roll against both readings **without converting
 score** — there is no rate between them that doesn't depend on what else you'd spend the crests on.
 The roll is already a finished figure (a 12.1 report sims it at the top of its track), and a roll
 that hands its item over short of that — a Heroic boss, a +10 dungeon — carries the crests to finish
-it too (`rollFinish`). `vaultChoice` takes the best answer at the smallest crest outlay and the best
-on value alone; where they agree that's the verdict, where both are items it's "take the item" and
-the crests only decide which, and otherwise the lead says **It turns on 80 Myth crests** and gives
-both numbers.
+it too (`rollFinish`). `vaultChoice` asks whether one side comes out ahead whatever a crest is worth
+to you (`dominant`): if the item does it's "take the item", if the roll does it's "take the token",
+and otherwise the lead says **It turns on 80 Myth crests** and gives both numbers. Neither side is
+ever worth less than nothing at any crest price, because nothing makes you finish what a roll hands
+you, or wear what the vault does. Without that floor, a roll still needing 80 crests read as no roll at
+all once crests were priceless. A vault option the report scored at 0 then "won" that end, and a
+1,048 HPS roll against a one-hander worth nothing was said to turn on 80 Myth crests. A vault where
+every option is worth 0 as it comes, with nothing worth raising finished, names none of them: the
+banner says the roll is against nothing.
 
 This replaced a line that credited the roll with the crests it "saves" over the vault item while
 pricing that item unfinished. That counted one 80 twice, in the roll's favour both times — the item
