@@ -1,7 +1,7 @@
 {
   "_meta": {
     "note": "Generated — do not hand-edit. Regenerate with `npm run data` (scripts/build-data.mjs). Shape: src/types.js QEData.",
-    "source": "QuestionablyEpic @ e88c8e432",
+    "source": "QuestionablyEpic @ 6d3ef78",
     "qeSeasonId": 37
   },
   "currentDungeons": [
@@ -58033,7 +58033,7 @@
     },
     "281029": {
       "c": 4,
-      "ic": "acidbroodscourge_8268560",
+      "ic": "inv_1215_jewelry_ring_kithix",
       "iv": 11,
       "n": "Band of the Swarmcaller",
       "q": 4,
@@ -58054,7 +58054,7 @@
     },
     "281215": {
       "c": 4,
-      "ic": "twistedhorrorstendril_8268563",
+      "ic": "inv_1215_trinket_kithix_tendrill",
       "iv": 12,
       "n": "Twisted Horror's Tendril",
       "p": [
